@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102d43">
+<meta name="description" content="Calculate water usage charges by hours, minutes and hourly rate.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Water Calculator</title>
+<style>
+:root{color-scheme:light;--navy:#102d43;--blue:#176b91;--pale:#eaf5fa;--ink:#142b3a;--muted:#647987;--line:#d9e5eb}
+*{box-sizing:border-box}body{margin:0;background:#f2f7fa;color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+header{background:var(--navy);color:white;padding:24px 20px 30px;border-radius:0 0 26px 26px}
+.top{max-width:520px;margin:auto}.brand{font-size:25px;font-weight:800;letter-spacing:-.5px}.subtitle{color:#c1d6e2;margin-top:5px;font-size:14px}
+main{max-width:520px;margin:-12px auto 0;padding:0 16px 30px}.panel{background:white;border-radius:22px;padding:20px;box-shadow:0 8px 28px #17364a12}
+h2{font-size:17px;margin:0 0 17px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{margin-bottom:15px}.field.full{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:650;color:#526a78;margin-bottom:7px}
+input{width:100%;height:54px;border:1.5px solid var(--line);border-radius:13px;padding:0 14px;font-size:19px;font-weight:650;color:var(--ink);background:#fff;outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #176b9118}
+button{border:0;border-radius:13px;min-height:52px;font-size:16px;font-weight:750;cursor:pointer}
+.calculate{width:100%;background:var(--blue);color:white;margin-top:3px}
+.clear{background:#edf3f6;color:#37515f;padding:0 18px}
+.result{margin-top:17px;background:#e3f5eb;border-radius:17px;padding:18px;text-align:center}
+.result small{display:block;color:#27714b;font-weight:700;letter-spacing:1px;font-size:11px}
+.amount{font-size:36px;line-height:1.25;font-weight:850;color:#176b43;margin:5px 0}
+.detail{color:#39765a;font-size:13px}
+.actions{display:flex;gap:10px;margin-top:13px}.actions button{flex:1}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin:16px 3px 0}
+.history{margin-top:18px}.history-head{display:flex;justify-content:space-between;align-items:center}.history-head h2{margin:0 0 10px}.history-list{display:grid;gap:8px}
+.entry{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:13px}
+.entry strong{display:block;font-size:15px}.entry span{color:var(--muted)}.delete{background:transparent;color:#a33;padding:4px 8px;min-height:32px;font-size:12px}
+footer{text-align:center;color:#82939d;font-size:11px;padding:12px}
+@media(min-width:520px){header{padding-top:30px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">💧 Water Calculator</div><div class="subtitle">Quick and simple water usage charges</div></div></header>
+<main>
+<section class="panel">
+<h2>Enter usage details</h2>
+<div class="fields">
+<div class="field"><label for="hours">Hours</label><input id="hours" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+<div class="field"><label for="minutes">Minutes</label><input id="minutes" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="0"></div>
+<div class="field full"><label for="rate">Hourly rate (₹)</label><input id="rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter rate"></div>
+</div>
+<button class="calculate" id="calculate">Calculate amount</button>
+<div class="result" aria-live="polite">
+<small>FINAL AMOUNT</small><div class="amount" id="amount">₹0.00</div>
+<div class="detail" id="detail">Enter hours, minutes and rate to calculate</div>
+</div>
+<div class="actions"><button class="clear" id="reset">Reset</button><button class="clear" id="save">Save result</button></div>
+<p class="note">Formula: Hourly rate × (hours + minutes ÷ 60). Example: 2 hours 30 minutes at ₹100/hour = ₹250.00.</p>
+</section>
+
+<section class="panel history">
+<h2>Multiple time calculator</h2>
+<div class="fields">
+<div class="field"><label for="mh">Hours</label><input id="mh" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+<div class="field"><label for="mm">Minutes</label><input id="mm" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="0"></div>
+</div>
+<button class="calculate" id="addTime">+ Add entry</button>
+<table style="width:100%;border-collapse:collapse;margin-top:16px;text-align:center;font-size:14px"><thead style="background:#edf3f6"><tr><th>No.</th><th>Hours</th><th>Minutes</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="result" aria-live="polite"><small>TOTAL TIME</small><div class="amount" id="duration" style="font-size:28px">0 hr 0 min</div><div class="detail" id="count"></div></div>
+<div class="field" style="margin-top:16px"><label for="mr">Hourly rate (₹)</label><input id="mr" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter rate"></div>
+<div class="result"><small>FINAL AMOUNT</small><div class="amount" id="pay">₹0.00</div></div>
+<div class="actions"><button class="clear" id="clearTimes">Clear all</button><button class="calculate" id="saveTimes">Save total</button></div>
+<p class="note">Add as many entries as needed. Your current table is saved on this device.</p>
+</section>
+<section class="panel history">
+<div class="history-head"><h2>Recent calculations</h2><button class="delete" id="clearHistory">Clear all</button></div>
+<div class="history-list" id="history"><div class="note">Your saved calculations will appear here.</div></div>
+</section>
+<footer>Water Calculator V2 · Works offline after first visit</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let last=null;
+function calculate(){
+ const h=Number($('hours').value||0),m=Number($('minutes').value||0),r=Number($('rate').value);
+ if(!Number.isFinite(h)||!Number.isFinite(m)||!Number.isFinite(r)||h<0||m<0||m>59||r<0||!$('rate').value){$('detail').textContent='Please enter a valid rate, hours and minutes (0–59).';return null}
+ const total=h*60+m, amount=r*total/60;
+ last={h,m,r,amount,total,at:new Date().toISOString()};
+ $('amount').textContent=amount.toLocaleString('en-IN',{style:'currency',currency:'INR'});
+ $('detail').textContent=`${h} hr ${m} min × ₹${r.toFixed(2)} per hour`;
+ return last;
+}
+function getHistory(){try{return JSON.parse(localStorage.getItem('waterCalcHistory')||'[]')}catch{return []}}
+function setHistory(items){localStorage.setItem('waterCalcHistory',JSON.stringify(items));renderHistory()}
+function renderHistory(){
+ const items=getHistory();$('history').innerHTML='';
+ if(!items.length){$('history').innerHTML='<div class="note">Your saved calculations will appear here.</div>';return}
+ items.forEach((x,i)=>{const div=document.createElement('div');div.className='entry';const left=document.createElement('div');const strong=document.createElement('strong');strong.textContent=(x.amount).toLocaleString('en-IN',{style:'currency',currency:'INR'});const span=document.createElement('span');span.textContent=`${x.h} hr ${x.m} min · ₹${x.r}/hr`;left.append(strong,span);const del=document.createElement('button');del.className='delete';del.textContent='Delete';del.onclick=()=>{const a=getHistory();a.splice(i,1);setHistory(a)};div.append(left,del);$('history').append(div)})
+}
+$('calculate').onclick=calculate;
+$('reset').onclick=()=>{$('hours').value='';$('minutes').value='';$('amount').textContent='₹0.00';$('detail').textContent='Enter hours, minutes and rate to calculate';last=null};
+$('save').onclick=()=>{const x=calculate();if(!x)return;const a=getHistory();a.unshift(x);setHistory(a.slice(0,30));$('detail').textContent='Calculation saved successfully.'};
+$('clearHistory').onclick=()=>{if(confirm('Delete all saved calculations?'))setHistory([])};
+$('rate').addEventListener('change',()=>localStorage.setItem('waterCalcRate',$('rate').value));
+$('rate').value=localStorage.getItem('waterCalcRate')||'';
+['hours','minutes','rate'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')calculate()}));
+renderHistory();
+
+let times;
+try {times=JSON.parse(localStorage.getItem('waterTimesV2')||'[]')}catch{times=[]}
+if(!Array.isArray(times))times=[];
+const money=n=>n.toLocaleString('en-IN',{style:'currency',currency:'INR'});
+$('mr').value=localStorage.getItem('waterMultiRate')||$('rate').value;
+function sumTimes(){return times.reduce((a,b)=>a+b.h*60+b.m,0)}
+function drawTimes(){
+ const body=$('rows');body.replaceChildren();
+ times.forEach((x,i)=>{
+ const tr=document.createElement('tr');tr.style.borderBottom='1px solid #d9e5eb';
+ [i+1,x.h,x.m].forEach(v=>{const td=document.createElement('td');td.textContent=v;td.style.padding='10px 4px';tr.append(td)});
+ const td=document.createElement('td'),b=document.createElement('button');b.className='delete';b.textContent='Delete';b.onclick=()=>{times.splice(i,1);drawTimes()};td.append(b);tr.append(td);body.append(tr);
+ });
+ const t=sumTimes(),r=Number($('mr').value);
+ $('duration').textContent=`${Math.floor(t/60)} hr ${t%60} min`;
+ $('count').textContent=`${times.length} entries · ${t} total minutes`;
+ $('pay').textContent=Number.isFinite(r)&&r>=0&&$('mr').value!==''?money(t*r/60):'—';
+ localStorage.setItem('waterTimesV2',JSON.stringify(times));
+}
+$('addTime').onclick=()=>{
+ const h=Number($('mh').value||0),m=Number($('mm').value||0);
+ if(!Number.isSafeInteger(h)||!Number.isInteger(m)||h<0||m<0||m>59||h*60+m<=0){alert('Enter a positive duration with minutes from 0 to 59.');return}
+ times.push({h,m});$('mh').value='';$('mm').value='';drawTimes();$('mh').focus();
+};
+['mh','mm'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('addTime').click()}));
+$('mr').oninput=()=>{localStorage.setItem('waterMultiRate',$('mr').value);drawTimes()};
+$('clearTimes').onclick=()=>{if(confirm('Clear all time entries?')){times=[];drawTimes()}};
+$('saveTimes').onclick=()=>{
+ const total=sumTimes(),r=Number($('mr').value);
+ if(!times.length||$('mr').value===''||!Number.isFinite(r)||r<0){alert('Add time entries and enter a valid hourly rate.');return}
+ const a=getHistory();a.unshift({h:Math.floor(total/60),m:total%60,r,amount:total*r/60,total,at:new Date().toISOString(),entries:times.slice()});setHistory(a.slice(0,30));alert('Total saved to calculation history.');
+};
+drawTimes();
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
