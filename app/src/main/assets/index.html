@@ -1,1 +1,66 @@
-<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>জলের হিসাব</title><style>*{box-sizing:border-box}body{margin:0;background:#fff;color:#17212b;font-family:Arial,'Noto Sans Bengali',sans-serif}main{max-width:520px;margin:auto}header{background:#183153;color:white;text-align:center;padding:18px 8px;font-size:26px;font-weight:bold}section{padding:12px}nav{display:flex;gap:5px;margin-bottom:18px}button{font:inherit;cursor:pointer;border:0;border-radius:8px;min-height:46px;padding:8px;background:#183153;color:white;font-weight:bold}nav button{flex:1;background:#f1f3f5;color:#222;font-size:15px;padding:6px 3px}nav .active{background:#dcebfa;color:#174a7e}nav .red,.red{background:#c62828;color:white}label{display:block;font-size:18px;font-weight:bold;margin-bottom:5px}input{width:100%;min-width:0;border:1px solid #64748b;border-radius:9px;padding:10px;font-size:23px;text-align:center;background:white;color:#111} .pair{display:flex;gap:12px}.pair div{flex:1;min-width:0}.field{margin:14px 0}.wide{width:100%;font-size:20px}.result,.total{background:#e8f5ee;color:#14532d;text-align:center;padding:16px 8px;border-radius:10px;margin-top:14px;font-size:20px}.result strong{display:block;font-size:36px;overflow-wrap:anywhere}.total{background:#dcebfa;color:#183153;font-weight:bold;padding:10px}table{width:100%;border-collapse:collapse;margin-top:12px;text-align:center}th,td{border:1px solid #d1d5db;padding:5px}th{background:#dcebfa}td button{min-height:40px;min-width:42px}#error{color:#b91c1c;margin:8px 0} [hidden]{display:none!important}button:focus-visible,input:focus-visible{outline:3px solid #438ac5;outline-offset:2px}@media(max-width:340px){nav button{font-size:13px}section{padding:8px}header{font-size:23px}}</style></head><body><main><header>💧 জলের হিসাব</header><section><nav><button id="single" class="active">একটি হিসাব</button><button id="multi">একাধিক হিসাব</button><button id="clear" class="red">মুছে দিন</button></nav><div class="pair"><div><label for="h">ঘণ্টা</label><input id="h" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="0"></div><div><label for="m">মিনিট</label><input id="m" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="0"></div></div><div id="error" role="alert"></div><div id="multiple" hidden><button id="add" class="wide">+ সময় যোগ করুন</button><table><thead><tr><th>নং</th><th>ঘণ্টা</th><th>মিনিট</th><th></th></tr></thead><tbody id="rows"></tbody></table><div class="total">মোট সময়<br><span id="duration">0 ঘণ্টা 0 মিনিট</span></div></div><div class="field"><label for="rate">প্রতি ঘন্টার দাম</label><input id="rate" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="0"></div><button id="calc" class="wide">হিসাব করুন</button><div class="result" aria-live="polite">মোট<strong id="amount">0 টাকা</strong></div></section></main><script>(function(){var $=function(x){return document.getElementById(x)},mode='single',entries=[],states={single:['','',''],multi:['','','']};function show(n){$('amount').textContent=n+' টাকা'}function bill(t){var r=Number($('rate').value);var n=t*r;if(!Number.isSafeInteger(n)){$('error').textContent='সংখ্যা অনেক বড়।';return 0}return Math.floor(n/60)+(n%60>=36?1:0)}function total(){return entries.reduce(function(a,e){return a+e[0]*60+e[1]},0)}function render(){var t=total();$('rows').textContent='';entries.forEach(function(e,i){var tr=document.createElement('tr');[i+1,e[0],e[1]].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});var td=document.createElement('td'),b=document.createElement('button');b.className='red';b.textContent='✕';b.setAttribute('aria-label','মুছে দিন '+(i+1));b.onclick=function(){entries.splice(i,1);render()};td.appendChild(b);tr.appendChild(td);$('rows').appendChild(tr)});$('duration').textContent=Math.floor(t/60)+' ঘণ্টা '+t%60+' মিনিট';show(bill(t))}function time(){var h=Number($('h').value),m=Number($('m').value);if(m>59||h*60+m===0){$('error').textContent='সঠিক সময় লিখুন (মিনিট 0–59)।';return null}$('error').textContent='';return [h,m]}function switchMode(v){if(v===mode)return;states[mode]=['h','m','rate'].map(function(k){return $(k).value});mode=v;['h','m','rate'].forEach(function(k,i){$(k).value=states[v][i]});$('single').className=v==='single'?'active':'';$('multi').className=v==='multi'?'active':'';$('multiple').hidden=v==='single';$('calc').hidden=v==='multi';$('error').textContent='';if(v==='multi')render();else show(0)}$('single').onclick=function(){switchMode('single')};$('multi').onclick=function(){switchMode('multi')};['h','m','rate'].forEach(function(k){$(k).oninput=function(){this.value=this.value.replace(/[^0-9]/g,'');$('error').textContent='';if(mode==='multi')render();else show(0)}});$('add').onclick=function(){var e=time();if(!e)return;entries.push(e);$('h').value=$('m').value='';render();$('h').focus()};$('calc').onclick=function(){var e=time();if(!e)return;if($('rate').value===''){$('error').textContent='প্রতি ঘন্টার দাম লিখুন।';return}show(bill(e[0]*60+e[1]));document.activeElement.blur()};$('clear').onclick=function(){if(!confirm('সমস্ত হিসাব মুছে ফেলতে চান?'))return;entries=[];states={single:['','',''],multi:['','','']};['h','m','rate','error'].forEach(function(k){if(k==='error')$(k).textContent='';else $(k).value=''});render();show(0)};})();</script></body></html>
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>জলের হিসাব</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#fff;color:#17212b;font-family:Arial,'Noto Sans Bengali',sans-serif}main{max-width:520px;margin:auto}header{background:#183153;color:white;text-align:center;padding:18px 8px;font-size:26px;font-weight:bold}section{padding:12px}nav{display:flex;gap:5px;margin-bottom:18px}button{font:inherit;cursor:pointer;border:0;border-radius:8px;min-height:46px;padding:8px;background:#183153;color:white;font-weight:bold}nav button{flex:1;background:#f1f3f5;color:#222;font-size:15px;padding:6px 3px}nav .active{background:#dcebfa;color:#174a7e}nav .red,.red{background:#c62828;color:white}label{display:block;font-size:18px;font-weight:bold;margin-bottom:5px}input{width:100%;min-width:0;border:1px solid #64748b;border-radius:9px;padding:10px;font-size:23px;text-align:center;background:white;color:#111} .pair{display:flex;gap:12px}.pair div{flex:1;min-width:0}.field{margin:14px 0}.wide{width:100%;font-size:20px}.result,.total{background:#e8f5ee;color:#14532d;text-align:center;padding:16px 8px;border-radius:10px;margin-top:14px;font-size:20px}.result strong{display:block;font-size:36px;overflow-wrap:anywhere}.total{background:#dcebfa;color:#183153;font-weight:bold;padding:10px}table{width:100%;border-collapse:collapse;margin-top:12px;text-align:center}th,td{border:1px solid #d1d5db;padding:5px}th{background:#dcebfa}td button{min-height:40px;min-width:42px}#error{color:#b91c1c;margin:8px 0} [hidden]{display:none!important}button:focus-visible,input:focus-visible{outline:3px solid #438ac5;outline-offset:2px}@media(max-width:340px){nav button{font-size:13px}section{padding:8px}header{font-size:23px}}.summary-label{display:block;text-align:left;font-size:14px;font-weight:normal;margin-bottom:4px}.total #duration{display:block;text-align:center;font-size:23px}.rate-box{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #64748b;border-radius:9px;padding:10px;font-size:23px;color:#111}.rate-box input{border:0;border-radius:0;background:transparent;padding:0;width:3ch;text-align:right;font:inherit;outline:none}.rate-box:focus-within{outline:2px solid #438ac5}.rate-box span{font-weight:bold;white-space:nowrap}</style>
+</head>
+<body>
+<main>
+<header>💧 জলের হিসাব</header>
+<section>
+<nav>
+<button id="single" class="active">একটি হিসাব</button>
+<button id="multi">একাধিক হিসাব</button>
+<button id="clear" class="red">মুছে দিন</button>
+</nav>
+<div class="pair">
+<div>
+<label for="h">ঘণ্টা</label>
+<input id="h" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="0">
+</div>
+<div>
+<label for="m">মিনিট</label>
+<input id="m" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="0">
+</div>
+</div>
+<div id="error" role="alert">
+</div>
+<div id="multiple" hidden>
+<button id="add" class="wide">+ সময় যোগ করুন</button>
+<table>
+<thead>
+<tr>
+<th>নং</th>
+<th>ঘণ্টা</th>
+<th>মিনিট</th>
+<th>
+</th>
+</tr>
+</thead>
+<tbody id="rows">
+</tbody>
+</table>
+<div class="total">
+<span class="summary-label">মোট সময়</span>
+<span id="duration">0 ঘণ্টা 0 মিনিট</span>
+</div>
+</div>
+<div class="field">
+<label for="rate">প্রতি ঘন্টার দাম</label>
+<div class="rate-box">
+<input id="rate" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="0">
+<span>টাকা</span>
+</div>
+</div>
+<button id="calc" class="wide">হিসাব করুন</button>
+<div class="result" aria-live="polite">
+<span class="summary-label">মোট</span>
+<strong id="amount">0 টাকা</strong>
+</div>
+</section>
+</main>
+<script>(function(){var $=function(x){return document.getElementById(x)},mode='single',entries=[],states={single:['','',''],multi:['','','']};function sizeRate(){var r=$('rate');r.style.width=Math.max(1,r.value.length)+'ch'}function show(n){$('amount').textContent=n+' টাকা'}function bill(t){var r=Number($('rate').value);var n=t*r;if(!Number.isSafeInteger(n)){$('error').textContent='সংখ্যা অনেক বড়।';return 0}return Math.floor(n/60)+(n%60>=36?1:0)}function total(){return entries.reduce(function(a,e){return a+e[0]*60+e[1]},0)}function render(){var t=total();$('rows').textContent='';entries.forEach(function(e,i){var tr=document.createElement('tr');[i+1,e[0],e[1]].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});var td=document.createElement('td'),b=document.createElement('button');b.className='red';b.textContent='✕';b.setAttribute('aria-label','মুছে দিন '+(i+1));b.onclick=function(){entries.splice(i,1);render()};td.appendChild(b);tr.appendChild(td);$('rows').appendChild(tr)});$('duration').textContent=Math.floor(t/60)+' ঘণ্টা '+t%60+' মিনিট';show(bill(t))}function time(){var h=Number($('h').value),m=Number($('m').value);if(m>59||h*60+m===0){$('error').textContent='সঠিক সময় লিখুন (মিনিট 0–59)।';return null}$('error').textContent='';return [h,m]}function switchMode(v){if(v===mode)return;states[mode]=['h','m','rate'].map(function(k){return $(k).value});mode=v;['h','m','rate'].forEach(function(k,i){$(k).value=states[v][i]});sizeRate();$('single').className=v==='single'?'active':'';$('multi').className=v==='multi'?'active':'';$('multiple').hidden=v==='single';$('calc').hidden=v==='multi';$('error').textContent='';if(v==='multi')render();else show(0)}$('single').onclick=function(){switchMode('single')};$('multi').onclick=function(){switchMode('multi')};['h','m','rate'].forEach(function(k){$(k).oninput=function(){this.value=this.value.replace(/[^0-9]/g,'');if(k==='rate')sizeRate();$('error').textContent='';if(mode==='multi')render();else show(0)}});$('add').onclick=function(){var e=time();if(!e)return;entries.push(e);$('h').value=$('m').value='';render();$('h').focus()};$('calc').onclick=function(){var e=time();if(!e)return;if($('rate').value===''){$('error').textContent='প্রতি ঘন্টার দাম লিখুন।';return}show(bill(e[0]*60+e[1]));document.activeElement.blur()};$('clear').onclick=function(){$('h').value=$('m').value='';$('error').textContent='';states[mode]=['','',$('rate').value];if(mode==='multi'){entries=[];render()}show(0)};sizeRate();})();</script>
+</body>
+</html>
